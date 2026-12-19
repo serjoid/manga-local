@@ -410,6 +410,7 @@ def reescrever_cena(p, contexto=()):
     linha = next((l for l in texto.strip().splitlines() if l.strip()), "")
     linha = re.sub(r"^(tags?|prompt)\s*:\s*", "", linha.strip(), flags=re.I).strip(" .\"'`")
     linha = re.sub(r"\b(\d(?:girl|boy)s?)\s+(?=\d(?:girl|boy))", r"\1, ", linha)  # "1girl 1boy" -> "1girl, 1boy"
+    linha = re.sub(r"\b(0|zero)\s*(humans?|people|persons?)\b", "no humans", linha, flags=re.I)
     tags = [t.strip().lower() for t in linha.split(",") if t.strip()]
     nomes = {n.lower() for n in fichas}
     tags = [t for t in tags if t not in nomes]
@@ -428,18 +429,61 @@ def descricao_para_tags(p, usar_llm=True, contexto=()):
     return adaptar(p.get("descricao", "")), "tradutor"
 
 
+_cache_fichas = {}
+SISTEMA_FICHA = """Convert a character appearance description (usually in Portuguese) into ONE line of
+comma-separated English Danbooru tags for an anime image model. Start with 1girl or 1boy.
+Describe only appearance: hair (length, color, style), eyes, face marks, body, clothes, accessories, weapon.
+English only: translate every Portuguese word. No names, no actions, no background, no quality tags, no explanations.
+Portuguese hints: rabo de cavalo = ponytail, franja = bangs, trança = braid, coque = hair bun,
+cicatriz = scar, tapa-olho = eyepatch, armadura = armor, capa = cape, chapéu de bruxa = witch hat.
+Gender: samurai, guerreiro, menino, garoto, homem, rapaz, velho, rei, cavaleiro or masculine words -> 1boy;
+menina, garota, mulher, guerreira, bruxa, maga, rainha, princesa or feminine words -> 1girl."""
+
+
+def ficha_por_llm(texto):
+    if estado_llm["estado"] != "pronto":
+        return None
+    exemplo = [{"role": "user", "content": "menino de cabelo azul arrepiado, olhos dourados, cachecol vermelho e luvas"},
+               {"role": "assistant", "content": "1boy, blue hair, spiked hair, yellow eyes, red scarf, gloves"}]
+    corpo = {"messages": [{"role": "system", "content": SISTEMA_FICHA}, *exemplo,
+                          {"role": "user", "content": texto}],
+             "temperature": 0.2, "max_tokens": 100}
+    try:
+        req = urllib.request.Request(LLM_URL + "/v1/chat/completions", data=json.dumps(corpo).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            linha = json.loads(r.read())["choices"][0]["message"]["content"].strip().splitlines()[0]
+    except Exception:  # noqa: BLE001
+        return None
+    tags = [t.strip(" .\"'`").lower() for t in linha.split(",") if t.strip()]
+    return ", ".join(dict.fromkeys(t for t in tags if t)) or None
+
+
+def ficha_en(nome, texto):
+    """Ficha escrita em portugues vira tags em ingles (pela IA ou pelo tradutor); em ingles, passa direto."""
+    if PALAVRAS_PT.search(texto):
+        if texto not in _cache_fichas:
+            r = ficha_por_llm(texto)
+            if r:
+                _cache_fichas[texto] = r
+        texto = _cache_fichas.get(texto) or adaptar(texto)
+        if nome.lower() not in texto.lower():
+            texto = f"{nome}, {texto}"
+    return texto
+
+
 def montar_prompt(p, fichas, usar_llm=True, contexto=()):
     desc, origem = descricao_para_tags(p, usar_llm, contexto)
     p["descricao_en"] = desc
     p["origem_tags"] = origem
     cena = [t.strip() for t in desc.split(",") if t.strip()]
-    contagem = [t for t in cena if re.fullmatch(r"\d\+?(girl|boy)s?|no humans|multiple (girls|boys)", t)]
+    contagem = [t for t in cena if re.fullmatch(r"\d\+?(girl|boy)s?|no humans|multiple (girls|boys)|solo", t)]
     acao = [t for t in cena if t not in contagem]
     # a cena vem ANTES da ficha do personagem: o modelo da mais peso ao comeco do prompt,
     # e as 3 primeiras tags da acao ganham um reforco
     acao = [f"({t}:1.15)" if i < 3 else t for i, t in enumerate(acao)]
     partes = [QUALIDADE, ESTILO, ", ".join(contagem), ", ".join(acao)]
-    partes += [fichas[n] for n in p.get("personagens", []) if n in fichas]
+    partes += [ficha_en(n, fichas[n]) for n in p.get("personagens", []) if n in fichas]
     partes += [ENQUADRAMENTOS.get(p.get("enquadramento", ""), ""),
                EMOCOES.get(p.get("emocao", ""), ""),
                EFEITOS.get(p.get("efeito", ""), "")]
@@ -473,11 +517,20 @@ def gerar_imagem(prompt, w, h, seed, config):
     t.start()
     inicio = time.perf_counter()
     try:
-        pid = http("POST", "/prompt", {"prompt": fluxo})["prompt_id"]
+        pid = http("POST", "/prompt", {"prompt": fluxo}, timeout=120)["prompt_id"]
+        # o ComfyUI as vezes demora a responder (carregando o modelo, disco frio):
+        # falhas passageiras nao derrubam a geracao; desiste so depois de 10 min
+        limite = time.monotonic() + 600
         while True:
-            hist = http("GET", f"/history/{pid}")
-            if pid in hist:
-                break
+            try:
+                hist = http("GET", f"/history/{pid}", timeout=60)
+                if pid in hist:
+                    break
+            except (OSError, TimeoutError) as e:
+                if time.monotonic() > limite:
+                    raise RuntimeError(f"o ComfyUI parou de responder ({e})") from e
+            if time.monotonic() > limite:
+                raise RuntimeError("o quadro demorou mais de 10 minutos")
             time.sleep(0.5)
     finally:
         parar.set()

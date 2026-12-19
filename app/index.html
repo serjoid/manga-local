@@ -75,6 +75,18 @@
 <main>
 <section class="form">
   <div class="caixa">
+    <details open style="margin:-2px 0 12px"><summary>Como usar (4 passos)</summary>
+      <ol class="dica" style="margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5">
+        <li>Escolha o <b>tipo de página</b> abaixo. Cada desenho mostra quantos quadros a página tem.</li>
+        <li>Em cada <b>quadro</b>: clique no nome dos personagens que aparecem, escreva <b>o que acontece</b> na descrição (em português) e o <b>texto do balão</b>.</li>
+        <li>Clique em <b>GERAR PÁGINA</b>, no fim da coluna. Leva de 1 a 2 minutos; a página aparece à direita.</li>
+        <li>Não gostou de um quadro? Clique em <b>Refazer</b> nele. Quer mudar uma fala? Edite e clique em <b>Atualizar balões</b>.</li>
+      </ol>
+      <div class="acoes" style="margin-top:8px">
+        <select id="exemplo" style="width:auto"><option value="">Carregar um exemplo pronto…</option></select>
+        <button class="peq" id="btnLimpar" title="Apaga o que foi digitado em todos os quadros">Limpar quadros</button>
+      </div>
+    </details>
     <h2>1 · Tipo de página</h2>
     <div class="layouts" id="layouts"></div>
     <div style="margin-top:10px"><label class="chk"><input type="checkbox" id="rtl" checked> Leitura japonesa (direita → esquerda)</label></div>
@@ -95,7 +107,7 @@
       <input type="text" id="fTags" placeholder="1girl, long red hair, glasses, school uniform…">
       <button class="peq" id="fSalvar">Salvar</button>
     </div>
-    <div class="dica" style="margin-top:4px">Tags em inglês. Comece com 1girl ou 1boy e descreva cabelo, olhos, roupa e uma marca (cicatriz, pinta, acessório). Para apagar, salve o nome com as tags vazias.</div>
+    <div class="dica" style="margin-top:4px">A ficha descreve só a <b>aparência</b> do personagem (não a cena). Pode ser em português, porque ela é traduzida; tags em inglês dão o melhor resultado. Comece com 1girl ou 1boy e diga cabelo, olhos, roupa e uma marca (cicatriz, pinta, acessório).</div>
   </details>
 
   <details class="caixa">
@@ -165,6 +177,26 @@ function desenharLayouts() {
     `<div class="layout ${k === layout ? "ativo" : ""}" data-k="${k}">${mini(k, 0)}${NOMES[k] || k}</div>`).join("");
   document.querySelectorAll(".layout").forEach(el => el.onclick = () => { layout = el.dataset.k; ajustar(); });
 }
+
+// exemplos prontos: o roteiro "A Lâmina e a Runa" (roteiros/01_a_lamina_e_a_runa.md)
+const Q = (personagens, enquadramento, emocao, efeito, descricao, balao, tipo_balao = "fala", pos_balao = "automática") =>
+  ({ personagens, enquadramento, emocao, efeito, descricao, balao, tipo_balao, pos_balao });
+const EXEMPLOS = {
+  "A Lâmina e a Runa · página 1 (4 quadros)": { layout: "4", paineis: [
+    Q([], "plano geral / cenário", "—", "noite", "ruínas de um templo antigo em chamas, lua enorme no céu, fumaça subindo, escadaria de pedra quebrada", "O templo de Asakura caiu em uma única noite.", "narração", "sup-dir"),
+    Q(["ren"], "corpo inteiro", "determinado", "noite", "samurai subindo a escadaria em chamas, mão no cabo da espada, vento levantando o haori", "Vargo! Eu vim buscar o que você roubou."),
+    Q(["vargo"], "visto de baixo (dramático)", "bravo", "—", "guerreiro gigante no topo da escada, apoiado na espada enorme, sorriso cruel, chamas atrás dele", "Mais um samurai querendo morrer cedo."),
+    Q(["ren", "vargo"], "corpo inteiro", "—", "luta/ação", "os dois espadachins colidindo no meio do salto, espadas se chocando, faíscas explodindo, onda de impacto", "HAAA!!", "grito", "sup-centro") ] },
+  "A Lâmina e a Runa · página 2 (6 quadros)": { layout: "6", paineis: [
+    Q(["ren"], "close-up do rosto", "determinado", "fundo preto", "sangue escorrendo da testa, respiração ofegante, olhar fixo no inimigo", "Ele é forte demais... não consigo romper a guarda dele.", "pensamento"),
+    Q(["vargo"], "da cintura pra cima", "rindo", "linhas de foco/impacto", "erguendo a espada gigante acima da cabeça para o golpe final", "ACABOU, VERME!", "grito"),
+    Q(["lyra"], "corpo inteiro", "determinado", "linhas de foco/impacto", "maga em cima de uma coluna quebrada, braço estendido, círculo mágico brilhando diante da mão, capa ao vento", "Ren, abaixa!"),
+    Q(["lyra"], "detalhe (mãos, objeto)", "—", "—", "mão com tatuagens de runas brilhando, energia mágica se concentrando, faíscas de luz", "Lança da Aurora!", "grito"),
+    Q([], "plano geral / cenário", "—", "linhas de velocidade", "raio de luz gigante atravessando o salão em ruínas, explosão de luz, pedaços de pedra voando", "Um clarão rasgou a noite.", "narração"),
+    Q(["vargo"], "busto", "surpreso", "—", "bloqueando a luz com a espada, armadura rachando, sendo empurrado para trás", "Uma bruxa?! Impossível!") ] },
+  "A Lâmina e a Runa · página 3 (página inteira)": { layout: "1", paineis: [
+    Q(["ren", "lyra"], "visto de baixo (dramático)", "—", "luta/ação", "samurai saltando no ar com a espada envolta em fogo mágico, maga atrás conjurando um enorme círculo mágico, lua ao fundo, energia girando em volta deles", "Lyra, agora!\n\nJuntos!") ] },
+};
 
 function painelVazio() {
   return { descricao:"", personagens:[], enquadramento:"automático", emocao:"—", efeito:"—",
@@ -251,8 +283,16 @@ function esc(s) { return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
 function desenharFichas() {
   const f = OP.personagens;
   $("#fichas").innerHTML = Object.keys(f).length ? Object.entries(f).map(([k, v]) =>
-    `<div class="ficha"><b>${esc(k)}</b><code>${esc(v)}</code><button class="peq" data-ed="${esc(k)}">editar</button></div>`).join("")
+    `<div class="ficha"><b>${esc(k)}</b><code>${esc(v)}</code><span style="display:flex;gap:4px"><button class="peq" data-ed="${esc(k)}">editar</button><button class="peq" data-del="${esc(k)}" title="Apagar este personagem">apagar</button></span></div>`).join("")
     : `<span class="dica">Nenhum personagem ainda.</span>`;
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    if (!confirm(`Apagar o personagem "${b.dataset.del}"?`)) return;
+    try {
+      OP.personagens = await api("/api/personagem", { nome: b.dataset.del, tags: "" });
+      paineis.forEach(p => p.personagens = p.personagens.filter(n => n !== b.dataset.del));
+      desenharFichas(); desenharQuadros();
+    } catch (e) { alert(e.message); }
+  });
   document.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => {
     $("#fNome").value = b.dataset.ed; $("#fTags").value = OP.personagens[b.dataset.ed];
   });
@@ -295,6 +335,8 @@ function config() {
 
 $("#btnGerar").onclick = async () => {
   const n = total(layout);
+  const vazios = paineis.slice(0, n).map((p, i) => (!p.descricao.trim() && !p.personagens.length) ? i + 1 : 0).filter(Boolean);
+  if (vazios.length && !confirm(`O(s) quadro(s) ${vazios.join(", ")} está(ão) vazio(s): sem descrição e sem personagem, o resultado sai aleatório.\n\nGerar mesmo assim?`)) return;
   try {
     $("#btnGerar").disabled = true;
     const pj = await api("/api/gerar", { layout, rtl: $("#rtl").checked, seed: $("#seed").value,
@@ -347,8 +389,24 @@ $("#btnMotor").onclick = async () => {
   motor();
 };
 
+$("#exemplo").onchange = e => {
+  const ex = EXEMPLOS[e.target.value];
+  if (!ex) return;
+  const faltam = [...new Set(ex.paineis.flatMap(p => p.personagens))].filter(n => !OP.personagens[n]);
+  if (faltam.length) alert("Este exemplo usa personagens que não estão cadastrados: " + faltam.join(", "));
+  layout = ex.layout;
+  paineis = ex.paineis.map(p => ({ ...painelVazio(), ...p, personagens: p.personagens.filter(n => OP.personagens[n]) }));
+  ajustar();
+  e.target.value = "";
+};
+$("#btnLimpar").onclick = () => {
+  if (!confirm("Apagar o que foi digitado em todos os quadros?")) return;
+  paineis = []; ajustar();
+};
+
 (async () => {
   OP = await api("/api/opcoes");
+  $("#exemplo").innerHTML += Object.keys(EXEMPLOS).map(k => `<option>${k}</option>`).join("");
   ajustar(); desenharFichas(); carregarAnteriores(); motor();
   setInterval(motor, 3000);
 })();
