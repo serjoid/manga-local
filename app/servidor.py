@@ -569,7 +569,7 @@ def quebrar(texto, f, larg_max, d):
     return "\n".join(linhas)
 
 
-def desenhar_balao(pagina, rect, texto, tipo, pos, xy=None, escala=1.0):
+def desenhar_balao(pagina, rect, texto, tipo, pos, xy=None, escala=1.0, ocupados=()):
     """Desenha um balao dentro do retangulo do quadro (coordenadas da pagina).
     xy = centro escolhido pelo usuario (fracao do quadro, 0..1); escala = tamanho do texto.
     Devolve a caixa do balao em coordenadas da pagina."""
@@ -603,6 +603,16 @@ def desenhar_balao(pagina, rect, texto, tipo, pos, xy=None, escala=1.0):
         bx = int(min(max(float(xy[0]) * pw - bw / 2, 0), pw - bw))
         by = int(min(max(float(xy[1]) * ph - bh / 2, 0), ph - bh))
         vert = "sup" if by + bh / 2 < ph / 2 else "inf"
+    else:
+        # nao cobre um balao ja desenhado no mesmo quadro: desce (ou sobe) ate ficar livre
+        for _ in range(len(ocupados)):
+            bate = [o for o in ocupados if bx < o[2] - x0 and o[0] - x0 < bx + bw and by < o[3] - y0 and o[1] - y0 < by + bh]
+            if not bate:
+                break
+            if vert == "sup":
+                by = min(max(o[3] - y0 for o in bate) + 14, ph - bh)
+            else:
+                by = max(min(o[1] - y0 for o in bate) - 14 - bh, 0)
 
     mascara = Image.new("L", (pw, ph), 0)
     m = ImageDraw.Draw(mascara)
@@ -717,7 +727,8 @@ def montar_pagina(proj):
         for k, (texto, pos) in enumerate(zip(textos, posicoes_baloes(p.get("pos_balao", "automática"),
                                                                     len(textos), proj["rtl"]))):
             xy = xys[k] if k < len(xys) and xys[k] else None
-            cx = desenhar_balao(pagina, rect, texto, p.get("tipo_balao", "fala"), pos, xy, escala)
+            meus = [c["caixa"] for c in caixas if c["quadro"] == i]
+            cx = desenhar_balao(pagina, rect, texto, p.get("tipo_balao", "fala"), pos, xy, escala, meus)
             if cx:
                 caixas.append({"quadro": i, "balao": k, "caixa": cx})
         d.rectangle(rect, outline=(0, 0, 0), width=6)

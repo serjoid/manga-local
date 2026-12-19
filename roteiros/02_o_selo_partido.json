@@ -1,0 +1,159 @@
+{
+  "titulo": "A Lâmina e a Runa — Capítulo 2: O Selo Partido",
+  "resumo": "Depois do golpe combinado, Vargo cai, mas a Runa do Selo que ele roubou se parte ao meio. Antes de sumir, ele revela que o mestre dele, Oboro, já tem a outra metade. Na fogueira, Ren lembra a morte do mestre Asakura e Lyra conta que a ordem dela criou o selo. De manhã, ninjas de sombra os emboscam numa floresta de bambu, e o rosto de Oboro surge no céu.",
+  "seed": 2027,
+  "personagens_novos": {
+    "asakura": "1boy, old man, monk, bald, long white beard, thick eyebrows, prayer beads, buddhist robe",
+    "oboro": "1boy, oboro, sorcerer, white noh mask, long black hair, black kimono with purple flame pattern, purple aura"
+  },
+  "paginas": [
+    {
+      "layout": "4",
+      "nota": "O fim da luta: o golpe combinado acerta Vargo.",
+      "paineis": [
+        {"personagens": [], "enquadramento": "plano geral / cenário", "efeito": "linhas de foco/impacto",
+         "descricao": "explosão enorme de fogo e luz no meio do templo em ruínas, pilares caindo, poeira subindo",
+         "balao": "O golpe da lâmina e da runa iluminou o vale inteiro.", "tipo_balao": "narração", "pos_balao": "sup-dir"},
+        {"personagens": ["vargo"], "enquadramento": "corpo inteiro", "emocao": "surpreso", "efeito": "linhas de velocidade",
+         "descricao": "guerreiro gigante sendo arremessado para trás, armadura se despedaçando, espada voando da mão",
+         "balao": "GHAAAH!", "tipo_balao": "grito"},
+        {"personagens": ["ren"], "enquadramento": "da cintura pra cima", "emocao": "determinado", "efeito": "noite",
+         "descricao": "samurai aterrissando agachado, espada ainda em brasa, haori queimado nas pontas, fumaça em volta",
+         "balao": "Acabou, Vargo."},
+        {"personagens": ["vargo"], "enquadramento": "visto de cima", "emocao": "rindo", "efeito": "noite",
+         "descricao": "guerreiro caído de costas nos escombros, ferido, olhando para cima com um sorriso cruel, sangue no rosto",
+         "balao": "Heh... acabou? Isso é só o começo."}
+      ]
+    },
+    {
+      "layout": "6",
+      "nota": "A Runa do Selo se parte e Vargo foge.",
+      "paineis": [
+        {"personagens": [], "enquadramento": "detalhe (mãos, objeto)", "efeito": "fundo preto",
+         "descricao": "pedra redonda com runas antigas rachada ao meio, luz roxa vazando pela rachadura, caída no chão de pedra",
+         "balao": "A Runa do Selo... está partida!", "tipo_balao": "fala"},
+        {"personagens": ["lyra"], "enquadramento": "busto", "emocao": "assustado", "efeito": "noite",
+         "descricao": "maga ajoelhada olhando para baixo, mão sobre a boca, olhos arregalados, chapéu caindo para trás",
+         "balao": "Metade dela sumiu. Alguém já levou a outra parte."},
+        {"personagens": ["vargo"], "enquadramento": "close-up do rosto", "emocao": "rindo", "efeito": "fundo preto",
+         "descricao": "rosto tatuado sorrindo de forma maligna, dentes à mostra, sangue escorrendo da boca",
+         "balao": "O mestre Oboro está com ela. Vocês chegaram tarde."},
+        {"personagens": ["ren"], "enquadramento": "busto", "emocao": "bravo", "efeito": "linhas de foco/impacto",
+         "descricao": "samurai avançando com a espada apontada, dentes cerrados, cabelo ao vento",
+         "balao": "Onde ele está?! FALA!", "tipo_balao": "grito"},
+        {"personagens": ["vargo"], "enquadramento": "corpo inteiro", "emocao": "rindo", "efeito": "noite",
+         "descricao": "guerreiro se desfazendo em fumaça negra e chamas roxas, corpo sumindo da cintura para baixo",
+         "balao": "Procure no Vale das Mil Lanternas... se tiver coragem."},
+        {"personagens": [], "enquadramento": "plano geral / cenário", "efeito": "noite",
+         "descricao": "fumaça negra se espalhando pelas ruínas vazias do templo, lua cheia atrás, ninguém no lugar",
+         "balao": "E então, só restou o silêncio.", "tipo_balao": "narração"}
+      ]
+    },
+    {
+      "layout": "4",
+      "nota": "Ren e Lyra discutem; ela revela de onde vem.",
+      "paineis": [
+        {"personagens": ["ren", "lyra"], "enquadramento": "corpo inteiro", "efeito": "noite",
+         "descricao": "samurai de costas guardando a espada na bainha, maga atrás segurando a metade da pedra rachada, ruínas ao fundo",
+         "balao": "Por que uma bruxa estrangeira se importa com o selo do meu templo?"},
+        {"personagens": ["lyra"], "enquadramento": "close-up do rosto", "emocao": "triste", "efeito": "fundo preto",
+         "descricao": "maga de olhos baixos, rosto meio coberto pela aba do chapéu, luz roxa da pedra iluminando o rosto",
+         "balao": "Porque foi a minha ordem que criou esse selo. Há trezentos anos."},
+        {"personagens": ["ren"], "enquadramento": "busto", "emocao": "surpreso", "efeito": "noite",
+         "descricao": "samurai virando a cabeça de repente, olhos arregalados, vento movendo o rabo de cavalo",
+         "balao": "...O quê?"},
+        {"personagens": ["lyra"], "enquadramento": "da cintura pra cima", "emocao": "determinado", "efeito": "noite",
+         "descricao": "maga erguendo a metade da pedra que brilha, runas acendendo nas mãos tatuadas, olhar firme",
+         "balao": "Se as duas metades se unirem nas mãos erradas, o que dorme embaixo do vale acorda."}
+      ]
+    },
+    {
+      "layout": "2",
+      "nota": "Acampamento à noite; Ren começa a lembrar.",
+      "paineis": [
+        {"personagens": ["ren", "lyra"], "enquadramento": "plano geral / cenário", "efeito": "noite",
+         "descricao": "fogueira pequena numa clareira na floresta, samurai sentado de um lado e maga do outro, céu estrelado, árvores escuras",
+         "balao": "Naquela noite, nenhum dos dois conseguiu dormir.", "tipo_balao": "narração", "pos_balao": "sup-dir"},
+        {"personagens": ["ren"], "enquadramento": "close-up do rosto", "emocao": "triste", "efeito": "noite",
+         "descricao": "rosto do samurai iluminado pela fogueira, olhar perdido nas chamas, cicatriz no olho em destaque",
+         "balao": "Mestre Asakura... eu prometi que protegeria o selo.", "tipo_balao": "pensamento"}
+      ]
+    },
+    {
+      "layout": "6",
+      "nota": "Lembrança: a morte do mestre Asakura (use fundo branco para parecer memória).",
+      "paineis": [
+        {"personagens": ["asakura"], "enquadramento": "corpo inteiro", "emocao": "neutro", "efeito": "fundo branco",
+         "descricao": "velho monge sentado em meditação diante de um altar com a pedra rúnica, velas acesas, templo intacto",
+         "balao": "Três dias antes...", "tipo_balao": "narração"},
+        {"personagens": [], "enquadramento": "plano geral / cenário", "efeito": "noite",
+         "descricao": "portão do templo explodindo, silhuetas de guerreiros com tochas entrando, fogo se espalhando",
+         "balao": "BOOM", "tipo_balao": "grito"},
+        {"personagens": ["asakura"], "enquadramento": "da cintura pra cima", "emocao": "determinado", "efeito": "luta/ação",
+         "descricao": "velho monge de pé no meio do fogo, segurando um cajado, enfrentando inimigos, barba ao vento",
+         "balao": "Ren! Pegue a espada e fuja!"},
+        {"personagens": ["ren"], "enquadramento": "busto", "emocao": "assustado", "efeito": "noite",
+         "descricao": "samurai mais jovem com o rosto sujo de fuligem, olhos cheios de lágrimas, chamas atrás",
+         "balao": "Mestre, não!", "tipo_balao": "grito"},
+        {"personagens": ["asakura"], "enquadramento": "busto", "emocao": "feliz", "efeito": "fundo branco",
+         "descricao": "velho monge ferido, deitado, sorrindo com calma, entregando uma katana com as duas mãos",
+         "balao": "A lâmina protege. Nunca deixe que ela só destrua."},
+        {"personagens": ["ren"], "enquadramento": "detalhe (mãos, objeto)", "efeito": "fundo preto",
+         "descricao": "mãos segurando com força o cabo de uma katana, os nós dos dedos brancos, gotas de lágrima caindo na lâmina",
+         "balao": ""}
+      ]
+    },
+    {
+      "layout": "4",
+      "nota": "Manhã: a floresta de bambu e a emboscada.",
+      "paineis": [
+        {"personagens": ["ren", "lyra"], "enquadramento": "plano geral / cenário", "efeito": "—",
+         "descricao": "dois viajantes caminhando por uma trilha estreita numa floresta de bambu muito alta, névoa da manhã, raios de sol",
+         "balao": "Ao amanhecer, seguiram rumo ao Vale das Mil Lanternas.", "tipo_balao": "narração", "pos_balao": "sup-dir"},
+        {"personagens": ["lyra"], "enquadramento": "busto", "emocao": "surpreso", "efeito": "—",
+         "descricao": "maga parando de repente, mão erguida, olhando para os lados, bambus ao fundo",
+         "balao": "Espere. Os pássaros pararam de cantar."},
+        {"personagens": [], "enquadramento": "visto de baixo (dramático)", "efeito": "linhas de velocidade",
+         "descricao": "vários ninjas encapuzados de preto saltando do alto dos bambus, olhos brilhando, lâminas curvas nas mãos",
+         "balao": "Pelo mestre Oboro!", "tipo_balao": "grito"},
+        {"personagens": ["ren"], "enquadramento": "corpo inteiro", "emocao": "determinado", "efeito": "luta/ação",
+         "descricao": "samurai sacando a katana num movimento rápido, postura de combate, folhas de bambu voando",
+         "balao": "Lyra, cuide da esquerda!"}
+      ]
+    },
+    {
+      "layout": "6",
+      "nota": "A luta na floresta de bambu.",
+      "paineis": [
+        {"personagens": ["ren"], "enquadramento": "corpo inteiro", "efeito": "linhas de velocidade",
+         "descricao": "samurai cortando dois ninjas num único golpe horizontal, rastro de luz da espada, bambus partidos",
+         "balao": "Hah!", "tipo_balao": "grito"},
+        {"personagens": [], "enquadramento": "corpo inteiro", "efeito": "luta/ação",
+         "descricao": "ninja de preto se dissolvendo em sombra depois de ser cortado, sem sangue, fumaça escura",
+         "balao": "Eles viram sombra?!"},
+        {"personagens": ["lyra"], "enquadramento": "corpo inteiro", "emocao": "determinado", "efeito": "luta/ação",
+         "descricao": "maga girando com os braços abertos, anel de luz explodindo em volta dela, ninjas sendo jogados longe",
+         "balao": "Anel da Alvorada!", "tipo_balao": "grito"},
+        {"personagens": [], "enquadramento": "visto de cima", "efeito": "linhas de velocidade",
+         "descricao": "dezenas de ninjas de sombra cercando um círculo na clareira de bambu, vistos de cima, rodeando dois guerreiros",
+         "balao": "São muitos...", "tipo_balao": "pensamento"},
+        {"personagens": ["ren", "lyra"], "enquadramento": "da cintura pra cima", "emocao": "determinado", "efeito": "luta/ação",
+         "descricao": "samurai e maga de costas um para o outro, espada e mão brilhando, cercados, suor no rosto",
+         "balao": "Ainda tem forças, samurai?\n\nMais do que você imagina."},
+        {"personagens": [], "enquadramento": "plano geral / cenário", "efeito": "fundo preto",
+         "descricao": "todas as sombras de repente paradas, imóveis, olhando para o céu ao mesmo tempo, silêncio",
+         "balao": "De repente, todas as sombras pararam.", "tipo_balao": "narração"}
+      ]
+    },
+    {
+      "layout": "1",
+      "nota": "Gancho final: Oboro aparece no céu.",
+      "paineis": [
+        {"personagens": ["oboro"], "enquadramento": "visto de baixo (dramático)", "emocao": "rindo", "efeito": "noite",
+         "descricao": "rosto gigante com máscara branca de teatro nô surgindo no céu sobre a floresta de bambu, feito de fumaça e chamas roxas, olhando para baixo, dois guerreiros minúsculos embaixo",
+         "balao": "Então você é o último discípulo de Asakura.\n\nVenha buscar sua runa, garoto. Estarei esperando.",
+         "tam_balao": "grande"}
+      ]
+    }
+  ]
+}

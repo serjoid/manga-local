@@ -40,6 +40,16 @@ Página de 4 quadros, gerada pela interface: 34,0 s, 17,9 s, 14,2 s e 13,3 s (ce
 
 ---
 
+## Capítulo inteiro a partir de um roteiro
+
+Com o gerador aberto, um roteiro em `.json` (veja `roteiros/02_o_selo_partido.json`) vira um capítulo inteiro sozinho:
+
+```
+python gerar_roteiro.py roteiros/02_o_selo_partido.json
+```
+
+Ele cadastra os personagens novos do roteiro, gera todas as páginas, põe as páginas na aba **Capítulo / PDF** e exporta o PDF para `output/capitulos/`. Depois é só abrir as páginas na tela e corrigir os quadros que saíram errados. `--paginas 2,5` gera só algumas páginas; `--md` só escreve a versão legível do roteiro (`.md`). Teste (19/12/2026): 8 páginas e 33 quadros em 15 minutos.
+
 ## Uso avançado (linha de comando)
 
 ### Arquivos
