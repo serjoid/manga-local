@@ -7,6 +7,7 @@
 <style>
   :root { --tinta:#111; --papel:#fafaf7; --cinza:#e6e6e1; --meio:#8a8a85; --destaque:#d6332a; }
   * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
   body { margin:0; font:15px/1.4 "Segoe UI", system-ui, sans-serif; color:var(--tinta); background:var(--papel); }
   header { display:flex; align-items:center; gap:14px; padding:10px 20px; border-bottom:3px solid var(--tinta); background:#fff; position:sticky; top:0; z-index:5; }
   header h1 { font-size:22px; margin:0; letter-spacing:.5px; font-weight:900; }
@@ -59,6 +60,25 @@
   .ficha code { font-size:12px; color:#444; }
   .dica { font-size:12px; color:var(--meio); }
   .lido { font-style:italic; margin-top:2px; }
+  .quadro.sel { border-color:var(--destaque); box-shadow:0 0 0 3px var(--destaque); }
+  .pag { position:relative; display:inline-block; line-height:0; }
+  .pag .zq { position:absolute; cursor:pointer; }
+  .pag .zq:hover { outline:3px solid var(--destaque); outline-offset:-3px; background:rgba(214,51,42,.06); }
+  .pag .zq.sel { outline:4px solid var(--destaque); outline-offset:-4px; }
+  .pag .zb { position:absolute; cursor:grab; border:2px dashed transparent; border-radius:40%; touch-action:none; }
+  .pag .zb:hover, .pag .zb.arrastando { border-color:#1a6fd6; background:rgba(26,111,214,.10); }
+  .pag .zb.arrastando { cursor:grabbing; }
+  .abas { display:flex; gap:0; }
+  .abas button { border-radius:6px 6px 0 0; border-bottom:none; background:#eee; }
+  .abas button.on { background:#fff; }
+  .cap { background:#fff; border:2px solid var(--tinta); box-shadow:6px 6px 0 var(--tinta); padding:12px 14px; max-height:calc(100vh - 210px); overflow:auto; display:flex; flex-direction:column; gap:10px; }
+  .tiras { display:flex; flex-wrap:wrap; gap:10px; }
+  .tira { width:120px; border:2px solid var(--tinta); border-radius:4px; background:#fff; font-size:11px; text-align:center; padding:4px; position:relative; }
+  .tira img { width:100%; display:block; border:1px solid #ccc; cursor:pointer; }
+  .tira .n { position:absolute; top:-10px; left:-10px; background:var(--tinta); color:#fff; border-radius:99px; width:24px; height:24px; line-height:24px; font-weight:800; font-size:13px; }
+  .tira .bts { display:flex; justify-content:center; gap:3px; margin-top:4px; }
+  .tira .bts button { padding:1px 6px; font-size:12px; }
+  .tira.fora { border-style:dashed; border-color:#aaa; opacity:.85; }
   @media (max-width:1000px){ main{ grid-template-columns:1fr; } section.previa{ position:static; } }
 </style>
 </head>
@@ -126,15 +146,26 @@
 
 <section class="previa">
   <div class="acoes">
-    <h2 style="margin:0">Página</h2>
+    <div class="abas"><button id="abaPag" class="on">Página</button><button id="abaCap">Capítulo / PDF</button></div>
     <span style="flex:1"></span>
     <select id="anteriores" style="width:auto"><option value="">abrir anterior…</option></select>
   </div>
+  <div class="cap" id="cap" hidden>
+    <div class="linha2" style="grid-template-columns:1fr auto">
+      <div><div class="rot">Título do capítulo</div><input type="text" id="capTitulo" placeholder="ex.: A Lâmina e a Runa — cap. 1"></div>
+      <label class="chk" style="align-self:end;padding-bottom:6px"><input type="checkbox" id="capCapa" checked> com capa</label>
+    </div>
+    <div><div class="rot">Páginas do capítulo, na ordem (use ◀ ▶ para mudar a ordem)</div><div class="tiras" id="capPaginas"></div></div>
+    <div class="acoes"><button class="grande" style="width:auto;font-size:15px;padding:8px 16px" id="btnPdf">Exportar PDF</button><span id="capMsg" class="msg"></span></div>
+    <div><div class="rot">Outras páginas geradas (clique em + para pôr no capítulo)</div><div class="tiras" id="capOutras"></div></div>
+  </div>
+  <div class="dica" id="dicaPag">Clique num quadro da página para corrigi-lo. Arraste um balão para mudar de lugar.</div>
   <div class="folha" id="folha"><div class="vazio">Escolha o tipo de página, preencha os quadros e clique em <b>Gerar página</b>.</div></div>
   <div class="msg" id="msg"></div>
   <div class="acoes">
     <button id="btnBaloes" disabled title="Redesenha só os balões com o texto atual, sem gerar as imagens de novo">Atualizar balões</button>
     <a id="baixar" download><button disabled id="btnBaixar">Baixar PNG</button></a>
+    <button disabled id="btnAoCap" title="Coloca esta página no fim do capítulo">+ Capítulo</button>
     <span class="dica" id="tempos"></span>
   </div>
 </section>
@@ -200,7 +231,7 @@ const EXEMPLOS = {
 
 function painelVazio() {
   return { descricao:"", personagens:[], enquadramento:"automático", emocao:"—", efeito:"—",
-           balao:"", tipo_balao:"fala", pos_balao:"automática" };
+           balao:"", tipo_balao:"fala", pos_balao:"automática", tam_balao:"normal", baloes_xy:[] };
 }
 
 function ajustar() {
@@ -222,7 +253,8 @@ function desenharQuadros() {
     return `<div class="quadro" data-i="${i}">
       <div class="lado"><div class="num">${i + 1}</div>${mini(layout, i + 1)}
         <div class="estado ${est.estado || ""}">${rotEst}</div>
-        <button class="peq refazer" ${pj && pj.status !== "gerando" ? "" : "disabled"} title="Gera só este quadro de novo, com outra seed">Refazer</button>
+        <button class="peq refazer" ${pj && pj.status !== "gerando" ? "" : "disabled"} title="Gera só este quadro de novo, com outra seed (outra composição)">Refazer</button>
+        <button class="peq corrigir" ${pj && pj.status !== "gerando" ? "" : "disabled"} title="Gera de novo com a MESMA seed: mantém a composição e muda só o que você editou na descrição">Corrigir</button>
       </div>
       <div class="campos">
         <div><div class="rot">Personagens</div><div class="chips">${nomes.length ? nomes.map(nm =>
@@ -235,16 +267,25 @@ function desenharQuadros() {
         </div>
         <div><div class="rot">Descrição da imagem</div><textarea data-k="descricao" placeholder="ex.: em pé no terraço da escola, vento, segurando uma carta">${esc(p.descricao)}</textarea><div class="lido dica">${p.descricao_en ? "o modelo vai ler: " + esc(p.descricao_en) : ""}</div></div>
         <div><div class="rot">Balão</div><textarea class="balao" data-k="balao" placeholder="Texto do balão (vazio = sem balão)">${esc(p.balao)}</textarea></div>
-        <div class="linha2">
+        <div class="linha3">
           <div><div class="rot">Tipo de balão</div><select data-k="tipo_balao">${opts(OP.tipos_balao, p.tipo_balao)}</select></div>
-          <div><div class="rot">Posição</div><select data-k="pos_balao">${opts(OP.posicoes, p.pos_balao)}</select></div>
+          <div><div class="rot">Posição${(p.baloes_xy || []).some(Boolean) ? ' · <a href="#" class="resetxy">voltar ao automático</a>' : ""}</div><select data-k="pos_balao">${opts(OP.posicoes, p.pos_balao)}</select></div>
+          <div><div class="rot">Tamanho do texto</div><select data-k="tam_balao">${opts(["normal", "pequeno", "grande"], p.tam_balao || "normal")}</select></div>
         </div>
       </div></div>`;
   }).join("");
 
   document.querySelectorAll(".quadro").forEach(q => {
     const i = +q.dataset.i;
-    q.querySelectorAll("[data-k]").forEach(el => el.oninput = () => { paineis[i][el.dataset.k] = el.value; });
+    q.querySelectorAll("[data-k]").forEach(el => el.oninput = () => {
+      paineis[i][el.dataset.k] = el.value;
+      if (el.dataset.k === "pos_balao") paineis[i].baloes_xy = [];   // escolheu posição: esquece o arrasto
+      if (["tipo_balao", "pos_balao", "tam_balao"].includes(el.dataset.k)) atualizarBaloesAuto();
+    });
+    const rx = q.querySelector(".resetxy");
+    if (rx) rx.onclick = ev => { ev.preventDefault(); paineis[i].baloes_xy = []; desenharQuadros(); atualizarBaloesAuto(); };
+    q.querySelector(".corrigir").onclick = () => refazer(i, true);
+    q.onclick = () => marcar(i, false);
     q.querySelectorAll(".chip[data-nome]").forEach(ch => ch.onclick = () => {
       const lista = paineis[i].personagens, nm = ch.dataset.nome;
       paineis[i].personagens = lista.includes(nm) ? lista.filter(x => x !== nm) : [...lista, nm];
@@ -273,7 +314,7 @@ function atualizarEstados() {
     const el = q.querySelector(".estado");
     el.className = "estado " + (est.estado || "");
     el.textContent = { fila:"na fila", gerando:"gerando…", pronto: est.segundos ? `pronto · ${est.segundos}s` : "pronto", erro:"erro" }[est.estado] || "";
-    q.querySelector(".refazer").disabled = !(pj && pj.status !== "gerando" && pj.status !== "fila");
+    q.querySelector(".refazer").disabled = q.querySelector(".corrigir").disabled = !(pj && pj.status !== "gerando" && pj.status !== "fila");
     if (est.descricao_en) q.querySelector(".lido").textContent = `o modelo vai ler (${est.origem_tags === "ia" ? "IA" : "tradutor"}): ` + est.descricao_en;
   });
 }
@@ -309,11 +350,12 @@ $("#fSalvar").onclick = async () => {
 function mostrar(pj) {
   projeto = pj;
   const ocupado = pj.status === "gerando" || pj.status === "fila";
-  $("#folha").innerHTML = `<img src="/arquivos/${pj.id}/pagina.png?v=${pj.versao || 0}" alt="página">`;
+  desenharFolha(pj);
   $("#msg").textContent = pj.mensagem || "";
   $("#btnGerar").disabled = ocupado;
   $("#btnBaloes").disabled = ocupado;
   $("#btnBaixar").disabled = ocupado;
+  $("#btnAoCap").disabled = ocupado;
   $("#baixar").href = `/arquivos/${pj.id}/pagina.png`;
   $("#baixar").download = `manga_${pj.id}.png`;
   const prontos = pj.paineis.filter(p => p.segundos);
@@ -345,9 +387,63 @@ $("#btnGerar").onclick = async () => {
   } catch (e) { alert(e.message); $("#btnGerar").disabled = false; }
 };
 
-async function refazer(i) {
-  try { mostrar(await api("/api/refazer", { id: projeto.id, indice: i, paineis, llm: $("#usarLlm").checked })); }
+async function refazer(i, mesmaSeed = false) {
+  try { mostrar(await api("/api/refazer", { id: projeto.id, indice: i, paineis, llm: $("#usarLlm").checked, mesma_seed: mesmaSeed })); }
   catch (e) { alert(e.message); }
+}
+
+// ---- página clicável: quadro selecionado e balões arrastáveis
+let quadroSel = -1, tBaloes = null;
+function marcar(i, rolar = true) {
+  quadroSel = i;
+  document.querySelectorAll(".quadro").forEach(q => q.classList.toggle("sel", +q.dataset.i === i));
+  document.querySelectorAll(".pag .zq").forEach(z => z.classList.toggle("sel", +z.dataset.i === i));
+  if (rolar) {
+    const q = document.querySelector(`.quadro[data-i="${i}"]`);
+    if (q) { q.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  }
+}
+function atualizarBaloesAuto() {      // redesenha os balões logo depois de uma mudança, se já existe página
+  if (!projeto || projeto.layout !== layout || projeto.status === "gerando" || projeto.status === "fila") return;
+  clearTimeout(tBaloes);
+  tBaloes = setTimeout(() => $("#btnBaloes").click(), 250);
+}
+function desenharFolha(pj) {
+  const g = pj.geometria;
+  const pct = (v, t) => (100 * v / t).toFixed(3) + "%";
+  const caixa = (r) => `left:${pct(r[0], g.w)};top:${pct(r[1], g.h)};width:${pct(r[2] - r[0], g.w)};height:${pct(r[3] - r[1], g.h)}`;
+  const camadas = g ? g.quadros.map((r, i) => `<div class="zq ${i === quadroSel ? "sel" : ""}" data-i="${i}" style="${caixa(r)}" title="Quadro ${i + 1}: clique para corrigir"></div>`).join("")
+    + g.baloes.map(b => `<div class="zb" data-i="${b.quadro}" data-k="${b.balao}" style="${caixa(b.caixa)}" title="Arraste para mudar o balão de lugar"></div>`).join("") : "";
+  $("#folha").innerHTML = `<div class="pag"><img src="/arquivos/${pj.id}/pagina.png?v=${pj.versao || 0}" alt="página">${camadas}</div>`;
+  const pag = $("#folha .pag");
+  pag.querySelectorAll(".zq").forEach(z => z.onclick = () => marcar(+z.dataset.i));
+  pag.querySelectorAll(".zb").forEach(z => z.onpointerdown = ev => arrastar(ev, z, pj));
+}
+function arrastar(ev, z, pj) {
+  if (pj.status === "gerando" || pj.status === "fila") return;
+  ev.preventDefault();
+  const pag = z.parentElement, R = pag.getBoundingClientRect();
+  const i = +z.dataset.i, k = +z.dataset.k;
+  const x0 = parseFloat(z.style.left), y0 = parseFloat(z.style.top);
+  const sx = ev.clientX, sy = ev.clientY;
+  let moveu = false;
+  z.setPointerCapture(ev.pointerId); z.classList.add("arrastando");
+  z.onpointermove = e => {
+    const dx = (e.clientX - sx) / R.width * 100, dy = (e.clientY - sy) / R.height * 100;
+    if (Math.abs(dx) + Math.abs(dy) > 0.3) moveu = true;
+    z.style.left = (x0 + dx) + "%"; z.style.top = (y0 + dy) + "%";
+  };
+  z.onpointerup = () => {
+    z.onpointermove = z.onpointerup = null; z.classList.remove("arrastando");
+    if (!moveu) { marcar(i); return; }
+    const g = pj.geometria, r = g.quadros[i];
+    const cx = (parseFloat(z.style.left) + parseFloat(z.style.width) / 2) / 100 * g.w;
+    const cy = (parseFloat(z.style.top) + parseFloat(z.style.height) / 2) / 100 * g.h;
+    const xy = paineis[i].baloes_xy = [...(paineis[i].baloes_xy || [])];
+    xy[k] = [Math.min(Math.max((cx - r[0]) / (r[2] - r[0]), 0), 1), Math.min(Math.max((cy - r[1]) / (r[3] - r[1]), 0), 1)];
+    marcar(i, false); desenharQuadros(); marcar(i, false);
+    $("#btnBaloes").click();
+  };
 }
 
 $("#btnBaloes").onclick = async () => {
@@ -366,7 +462,9 @@ $("#anteriores").onchange = async e => {
   const pj = await api(`/api/projeto/${e.target.value}`);
   layout = pj.layout; $("#rtl").checked = pj.rtl;
   paineis = pj.paineis.map(p => ({ ...painelVazio(), ...p }));
-  ajustar(); mostrar(pj);
+  quadroSel = -1; ajustar(); mostrar(pj); verPagina();
+  if (!pj.geometria && pj.status === "pronto") $("#btnBaloes").click();   // páginas antigas: calcula a geometria
+  e.target.value = "";
 };
 
 async function motor() {
@@ -402,6 +500,71 @@ $("#exemplo").onchange = e => {
 $("#btnLimpar").onclick = () => {
   if (!confirm("Apagar o que foi digitado em todos os quadros?")) return;
   paineis = []; ajustar();
+};
+
+// ---- capítulo: escolher e ordenar páginas, exportar PDF
+let cap = { titulo:"", capa:true, paginas:[] }, todas = [];
+function verPagina() { $("#abaPag").classList.add("on"); $("#abaCap").classList.remove("on");
+  $("#cap").hidden = true; $("#folha").hidden = $("#dicaPag").hidden = false; }
+async function verCapitulo() {
+  $("#abaCap").classList.add("on"); $("#abaPag").classList.remove("on");
+  $("#cap").hidden = false; $("#folha").hidden = $("#dicaPag").hidden = true;
+  [cap, todas] = await Promise.all([api("/api/capitulo"), api("/api/paginas")]);
+  const existe = new Set(todas.map(t => t.id));
+  cap.paginas = cap.paginas.filter(id => existe.has(id));
+  $("#capTitulo").value = cap.titulo || ""; $("#capCapa").checked = cap.capa !== false;
+  desenharCapitulo();
+}
+const infoPag = id => todas.find(t => t.id === id) || { id, resumo:"" };
+function tira(t, i, dentro) {
+  const nome = `${NOMES[t.layout] || ""}`;
+  return `<div class="tira ${dentro ? "" : "fora"}" title="${esc(t.resumo)}">${dentro ? `<span class="n">${i + 1}</span>` : ""}
+    <img src="/arquivos/${t.id}/mini.jpg" data-abrir="${t.id}" title="Abrir esta página para editar">
+    <div>${esc(nome)}</div><div class="dica">${t.id.slice(4, 8).replace(/(..)(..)/, "$2/$1")} ${t.id.slice(9, 11)}:${t.id.slice(11, 13)}</div>
+    <div class="bts">${dentro
+      ? `<button data-mv="-1" data-i="${i}" title="Antes">◀</button><button data-tira="${i}" title="Tirar do capítulo">✕</button><button data-mv="1" data-i="${i}" title="Depois">▶</button>`
+      : `<button data-add="${t.id}" title="Pôr no fim do capítulo">+</button>`}</div></div>`;
+}
+function desenharCapitulo() {
+  const rtlDica = "";
+  $("#capPaginas").innerHTML = cap.paginas.length ? cap.paginas.map((id, i) => tira(infoPag(id), i, true)).join("")
+    : `<span class="dica">Nenhuma página ainda. Clique em + numa página abaixo, ou em "+ Capítulo" depois de gerar.</span>`;
+  const fora = todas.filter(t => !cap.paginas.includes(t.id));
+  $("#capOutras").innerHTML = fora.length ? fora.map(t => tira(t, 0, false)).join("") : `<span class="dica">Todas as páginas já estão no capítulo.</span>`;
+  document.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, j = i + +b.dataset.mv;
+    if (j < 0 || j >= cap.paginas.length) return;
+    [cap.paginas[i], cap.paginas[j]] = [cap.paginas[j], cap.paginas[i]]; salvarCapitulo();
+  });
+  document.querySelectorAll("[data-tira]").forEach(b => b.onclick = () => { cap.paginas.splice(+b.dataset.tira, 1); salvarCapitulo(); });
+  document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { cap.paginas.push(b.dataset.add); salvarCapitulo(); });
+  document.querySelectorAll("[data-abrir]").forEach(im => im.onclick = () => {
+    const sel = $("#anteriores");
+    if (![...sel.options].some(o => o.value === im.dataset.abrir)) sel.innerHTML += `<option>${im.dataset.abrir}</option>`;
+    sel.value = im.dataset.abrir; sel.dispatchEvent(new Event("change"));
+  });
+}
+async function salvarCapitulo() {
+  cap.titulo = $("#capTitulo").value; cap.capa = $("#capCapa").checked;
+  try { cap = await api("/api/capitulo", cap); } catch (e) { alert(e.message); }
+  desenharCapitulo();
+}
+$("#abaPag").onclick = verPagina;
+$("#abaCap").onclick = verCapitulo;
+$("#capTitulo").onchange = $("#capCapa").onchange = salvarCapitulo;
+$("#btnAoCap").onclick = async () => {
+  const c = await api("/api/capitulo");
+  if (!c.paginas.includes(projeto.id)) c.paginas.push(projeto.id);
+  await api("/api/capitulo", c);
+  $("#msg").textContent = `Página adicionada ao capítulo (${c.paginas.length} página(s)). Veja na aba "Capítulo / PDF".`;
+};
+$("#btnPdf").onclick = async () => {
+  if (!cap.paginas.length) { alert("Ponha pelo menos uma página no capítulo."); return; }
+  $("#capMsg").textContent = "Montando o PDF…";
+  try {
+    const r = await api("/api/exportar", { titulo: $("#capTitulo").value, capa: $("#capCapa").checked, paginas: cap.paginas });
+    $("#capMsg").innerHTML = `PDF pronto (${r.paginas} páginas): <a href="${r.arquivo}" target="_blank">abrir</a> · <a href="${r.arquivo}" download="${r.nome}">baixar</a>`;
+  } catch (e) { $("#capMsg").textContent = "Erro: " + e.message; }
 };
 
 (async () => {

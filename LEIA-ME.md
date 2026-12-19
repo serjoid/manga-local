@@ -13,6 +13,15 @@
 
 Fechar a janela preta desliga o gerador e o ComfyUI e libera a VRAM. O botão "Desligar motor" libera a VRAM sem fechar.
 
+### Corrigir um quadro ou um balão
+- **Clique num quadro** da página (à direita): a ficha dele fica destacada na coluna da esquerda.
+- **Refazer** gera o quadro de novo com outra seed (outra composição). **Corrigir** usa a mesma seed: edite a descrição e o quadro muda pouco, mantendo a composição.
+- **Arraste um balão** na página para mudar de lugar; ele é redesenhado na hora. "voltar ao automático" (ao lado de Posição) desfaz o arrasto.
+- **Tamanho do texto** do balão: pequeno, normal ou grande.
+
+### Capítulo e PDF
+Na aba **Capítulo / PDF**: dê um título, ponha as páginas na ordem (◀ ▶), tire (✕) ou acrescente (+) páginas e clique em **Exportar PDF**. O PDF fica em `output/capitulos/`, com uma capa simples se "com capa" estiver marcado. Depois de gerar uma página, o botão **+ Capítulo** a coloca no fim do capítulo. Clicar na miniatura abre a página para editar.
+
 ### Tradução automática
 A descrição passa pelo tradutor `models/tradutor` (Helsinki-NLP/opus-mt-ROMANCE-en, 312 MB). Ele roda na CPU, leva uns 10 a 20 s para carregar na abertura e depois cerca de 0,1 s por frase. Em seguida, regras simples convertem a tradução em tags: "garota" vira 1girl, "terraço" vira rooftop, e os artigos são removidos. Texto já em inglês passa direto.
 

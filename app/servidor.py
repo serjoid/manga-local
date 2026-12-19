@@ -569,17 +569,19 @@ def quebrar(texto, f, larg_max, d):
     return "\n".join(linhas)
 
 
-def desenhar_balao(pagina, rect, texto, tipo, pos):
-    """Desenha um balao dentro do retangulo do quadro (coordenadas da pagina)."""
+def desenhar_balao(pagina, rect, texto, tipo, pos, xy=None, escala=1.0):
+    """Desenha um balao dentro do retangulo do quadro (coordenadas da pagina).
+    xy = centro escolhido pelo usuario (fracao do quadro, 0..1); escala = tamanho do texto.
+    Devolve a caixa do balao em coordenadas da pagina."""
     x0, y0, x1, y1 = rect
     pw, ph = x1 - x0, y1 - y0
     d = ImageDraw.Draw(pagina)
     margem = 32
 
     # tamanho da fonte: comeca grande e diminui ate caber
-    for tam in range(40, 19, -2):
+    for tam in range(int(40 * escala), max(int(19 * escala), 12), -2):
         f = fonte(tam)
-        corpo = quebrar(texto, f, min(pw * 0.45, 470), d)
+        corpo = quebrar(texto, f, min(pw * 0.45 * max(escala, 1), 470 * escala), d)
         bx0, by0, bx1, by1 = d.multiline_textbbox((0, 0), corpo, font=f, spacing=6, align="center")
         tw, th = bx1 - bx0, by1 - by0
         if tipo == "narração":
@@ -596,6 +598,11 @@ def desenhar_balao(pagina, rect, texto, tipo, pos):
         margem = 0  # caixa de narracao encosta na borda do quadro
     bx = {"esq": margem, "dir": pw - margem - bw, "centro": (pw - bw) // 2}[horiz]
     by = margem if vert == "sup" else ph - margem - bh
+    if xy:  # posicao arrastada pelo usuario
+        bw, bh = min(bw, pw), min(bh, ph)
+        bx = int(min(max(float(xy[0]) * pw - bw / 2, 0), pw - bw))
+        by = int(min(max(float(xy[1]) * ph - bh / 2, 0), ph - bh))
+        vert = "sup" if by + bh / 2 < ph / 2 else "inf"
 
     mascara = Image.new("L", (pw, ph), 0)
     m = ImageDraw.Draw(mascara)
@@ -649,7 +656,7 @@ def desenhar_balao(pagina, rect, texto, tipo, pos):
     # contorno preto = mascara dilatada; recorta a regiao do balao para o filtro ser rapido
     caixa = mascara.getbbox()
     if not caixa:
-        return
+        return None
     caixa = (max(caixa[0] - 8, 0), max(caixa[1] - 8, 0), min(caixa[2] + 8, pw), min(caixa[3] + 8, ph))
     recorte = mascara.crop(caixa)
     contorno = recorte.filter(ImageFilter.MaxFilter(7))
@@ -658,6 +665,7 @@ def desenhar_balao(pagina, rect, texto, tipo, pos):
     pagina.paste((255, 255, 255), destino, recorte)
     d.multiline_text((x0 + cx, y0 + cy), corpo, font=f, fill=(0, 0, 0), anchor="mm",
                      align="center", spacing=6)
+    return [x0 + bx, y0 + by, x0 + bx + bw, y0 + by + bh]
 
 
 def posicoes_baloes(pos, n, rtl):
@@ -691,6 +699,7 @@ def montar_pagina(proj):
     pagina = Image.new("RGB", (PAG_W, PAG_H), (255, 255, 255))
     d = ImageDraw.Draw(pagina)
     rects = retangulos(proj["layout"], proj["rtl"])
+    caixas = []
     for i, (rect, p) in enumerate(zip(rects, proj["paineis"])):
         x0, y0, x1, y1 = rect
         arq = pasta / f"quadro_{i + 1}.png"
@@ -703,9 +712,17 @@ def montar_pagina(proj):
             d.text(((x0 + x1) / 2, (y0 + y1) / 2), f"quadro {i + 1}", fill=(150, 150, 150),
                    font=fonte(40), anchor="mm")
         textos = [t.strip() for t in re.split(r"\n\s*\n", p.get("balao", "")) if t.strip()]
-        for texto, pos in zip(textos, posicoes_baloes(p.get("pos_balao", "automática"), len(textos), proj["rtl"])):
-            desenhar_balao(pagina, rect, texto, p.get("tipo_balao", "fala"), pos)
+        xys = p.get("baloes_xy") or []
+        escala = {"pequeno": 0.8, "grande": 1.25}.get(p.get("tam_balao"), 1.0)
+        for k, (texto, pos) in enumerate(zip(textos, posicoes_baloes(p.get("pos_balao", "automática"),
+                                                                    len(textos), proj["rtl"]))):
+            xy = xys[k] if k < len(xys) and xys[k] else None
+            cx = desenhar_balao(pagina, rect, texto, p.get("tipo_balao", "fala"), pos, xy, escala)
+            if cx:
+                caixas.append({"quadro": i, "balao": k, "caixa": cx})
         d.rectangle(rect, outline=(0, 0, 0), width=6)
+    # geometria para a tela: clicar num quadro e arrastar baloes
+    proj["geometria"] = {"w": PAG_W, "h": PAG_H, "quadros": [list(r) for r in rects], "baloes": caixas}
     gravar_png(pagina, pasta / "pagina.png")
     proj["versao"] = proj.get("versao", 0) + 1
 
@@ -797,6 +814,85 @@ def novo_projeto(dados):
     return proj
 
 
+# ---------------------------------------------------------------- capitulo / PDF
+CAPITULOS = RAIZ / "output" / "capitulos"
+CAPITULO_JSON = RAIZ / "output" / "capitulo.json"
+
+
+def listar_paginas():
+    """Todas as paginas ja geradas, da mais nova para a mais velha."""
+    itens = []
+    for pasta in sorted(SAIDA.iterdir(), reverse=True):
+        arq = pasta / "projeto.json"
+        if not arq.exists() or not (pasta / "pagina.png").exists():
+            continue
+        try:
+            d = json.loads(arq.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        primeira = next((p.get("balao") or p.get("descricao") or "" for p in d.get("paineis", [])
+                         if p.get("balao") or p.get("descricao")), "")
+        itens.append({"id": d["id"], "layout": d.get("layout"), "status": d.get("status"),
+                      "quadros": len(d.get("paineis", [])), "resumo": primeira[:60]})
+    return itens
+
+
+def miniatura(pid):
+    pasta = SAIDA / pid
+    pag, mini = pasta / "pagina.png", pasta / "mini.jpg"
+    if pag.exists() and (not mini.exists() or mini.stat().st_mtime < pag.stat().st_mtime):
+        im = Image.open(pag).convert("RGB")
+        im.thumbnail((320, 460))
+        buf = BytesIO()
+        im.save(buf, format="JPEG", quality=82)
+        mini.write_bytes(buf.getvalue())
+    return mini
+
+
+def ler_capitulo():
+    if CAPITULO_JSON.exists():
+        try:
+            return json.loads(CAPITULO_JSON.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            pass
+    return {"titulo": "", "capa": True, "paginas": []}
+
+
+def capa(titulo, subtitulo=""):
+    im = Image.new("RGB", (PAG_W, PAG_H), (255, 255, 255))
+    d = ImageDraw.Draw(im)
+    d.rectangle([MARG, MARG, PAG_W - MARG, PAG_H - MARG], outline=(0, 0, 0), width=10)
+    f = fonte(110)
+    corpo = quebrar(titulo, f, PAG_W - 4 * MARG, d)
+    d.multiline_text((PAG_W / 2, PAG_H * 0.42), corpo, font=f, fill=(0, 0, 0), anchor="mm",
+                     align="center", spacing=20)
+    if subtitulo:
+        d.text((PAG_W / 2, PAG_H * 0.58), subtitulo, font=fonte(48), fill=(80, 80, 80), anchor="mm")
+    return im
+
+
+def exportar_pdf(titulo, paginas, com_capa=True):
+    CAPITULOS.mkdir(parents=True, exist_ok=True)
+    imagens = []
+    for pid in paginas:
+        arq = SAIDA / pid / "pagina.png"
+        if re.fullmatch(r"[\w-]+", pid) and arq.exists():
+            imagens.append(Image.open(arq).convert("RGB"))
+    if not imagens:
+        raise ValueError("nenhuma página escolhida")
+    if com_capa and titulo.strip():
+        imagens.insert(0, capa(titulo.strip(), f"{len(imagens)} páginas"))
+    import unicodedata
+    ascii_ = unicodedata.normalize("NFKD", titulo).encode("ascii", "ignore").decode()
+    nome = re.sub(r"[^A-Za-z0-9-]+", "_", ascii_).strip("_") or "capitulo"
+    nome = f"{nome}_{time.strftime('%Y%m%d-%H%M%S')}.pdf"
+    buf = BytesIO()
+    imagens[0].save(buf, format="PDF", save_all=True, append_images=imagens[1:], resolution=200.0,
+                    title=titulo or "Mangá")
+    (CAPITULOS / nome).write_bytes(buf.getvalue())
+    return nome, len(imagens)
+
+
 # ---------------------------------------------------------------- HTTP
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -844,6 +940,16 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             proj = obter(m.group(1))
             return self.responder(proj) if proj else self.responder({"erro": "não existe"}, 404)
+        if url == "/api/paginas":
+            return self.responder(listar_paginas())
+        if url == "/api/capitulo":
+            return self.responder(ler_capitulo())
+        m = re.fullmatch(r"/arquivos/([\w-]+)/mini\.jpg", url)
+        if m:
+            return self.arquivo(miniatura(m.group(1)), "image/jpeg")
+        m = re.fullmatch(r"/capitulos/([\w.-]+\.pdf)", url)
+        if m:
+            return self.arquivo(CAPITULOS / m.group(1), "application/pdf")
         m = re.fullmatch(r"/arquivos/([\w-]+)/([\w.-]+\.png)", url)
         if m:
             return self.arquivo(SAIDA / m.group(1) / m.group(2), "image/png")
@@ -863,7 +969,7 @@ class Handler(BaseHTTPRequestHandler):
             # atualiza os campos de texto vindos da tela, sem mexer em seed/estado
             for p, novo in zip(proj["paineis"], dados.get("paineis", [])):
                 for k in ("descricao", "personagens", "enquadramento", "emocao", "efeito",
-                          "balao", "tipo_balao", "pos_balao"):
+                          "balao", "tipo_balao", "pos_balao", "baloes_xy", "tam_balao"):
                     if k in novo:
                         p[k] = novo[k]
             if url == "/api/baloes":
@@ -873,11 +979,24 @@ class Handler(BaseHTTPRequestHandler):
             i = int(dados["indice"])
             if "llm" in dados:
                 proj["config"]["llm"] = bool(dados["llm"])
-            proj["paineis"][i]["seed"] = random.randint(0, 2**31)
+            if not dados.get("mesma_seed"):  # "mesma seed" mantem a composicao e muda so o que foi editado
+                proj["paineis"][i]["seed"] = random.randint(0, 2**31)
             proj["paineis"][i]["estado"] = "fila"
             proj["status"] = "gerando"
             threading.Thread(target=gerar_quadros, args=(proj, [i]), daemon=True).start()
             return self.responder(proj)
+        if url == "/api/capitulo":
+            cap = {"titulo": str(dados.get("titulo", ""))[:120], "capa": bool(dados.get("capa", True)),
+                   "paginas": [p for p in dados.get("paginas", []) if re.fullmatch(r"[\w-]+", str(p))]}
+            CAPITULO_JSON.write_text(json.dumps(cap, ensure_ascii=False, indent=1), encoding="utf-8")
+            return self.responder(cap)
+        if url == "/api/exportar":
+            try:
+                nome, n = exportar_pdf(str(dados.get("titulo", "")), dados.get("paginas", []),
+                                       bool(dados.get("capa", True)))
+            except ValueError as e:
+                return self.responder({"erro": str(e)}, 400)
+            return self.responder({"arquivo": f"/capitulos/{nome}", "nome": nome, "paginas": n})
         if url == "/api/adaptar":
             painel = dados.get("painel") or {"descricao": dados.get("texto", "")}
             tags, origem = descricao_para_tags(painel, bool(dados.get("llm", True)), dados.get("contexto") or ())

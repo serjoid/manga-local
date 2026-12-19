@@ -22,7 +22,9 @@ You pick a page layout, describe each panel (in Portuguese or English) and type 
 - Page layouts: full page, 2, 4 (wide/2/wide), 4 (grid) and 6 panels; Japanese right-to-left reading order.
 - Per-panel options: characters, shot, emotion, effect/setting, free description, bubble text, type and position.
 - **Character sheets** (fixed tags per character) to keep characters consistent across panels.
-- **Redo** a single panel with a new seed, and **update bubbles** in under a second without re-rendering.
+- **Fix a single panel**: click it on the page, then **Redo** (new composition) or **Fix** (same seed, keeps the composition and applies your edited description).
+- **Drag speech bubbles** on the page to move them, pick their text size, and update them in under a second without re-rendering.
+- **Chapter / PDF** tab: pick and reorder generated pages, add a title cover and export the chapter as a PDF.
 - Shows the exact text the image model will read ("o modelo vai ler").
 - One double-click launcher; closing the window shuts everything down and frees the VRAM (via a Windows Job Object).
 
@@ -78,7 +80,9 @@ Você escolhe o layout da página, descreve cada quadro (em português mesmo) e 
 - Layouts: página inteira, 2, 4 (largo/2/largo), 4 em grade e 6 quadros; leitura japonesa (direita para a esquerda).
 - Por quadro: personagens, enquadramento, emoção, efeito/cenário, descrição livre, texto, tipo e posição do balão.
 - **Fichas de personagem** (tags fixas) para manter o visual entre os quadros.
-- **Refazer** só um quadro, com outra seed, e **atualizar os balões** em menos de 1 s, sem gerar de novo.
+- **Corrigir um quadro**: clique nele na página e use **Refazer** (outra composição) ou **Corrigir** (mesma seed: mantém a composição e aplica a descrição editada).
+- **Arrastar os balões** na própria página, escolher o tamanho do texto e atualizar em menos de 1 s, sem gerar de novo.
+- Aba **Capítulo / PDF**: escolha e ordene as páginas geradas, ponha uma capa com o título e exporte o capítulo em PDF.
 - Mostra o texto exato que o modelo de imagem vai ler.
 - Abre com dois cliques. Fechar a janela desliga tudo e libera a VRAM.
 
