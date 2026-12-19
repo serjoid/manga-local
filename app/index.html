@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Gerador de Mangá</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --tinta:#111; --papel:#fafaf7; --cinza:#e6e6e1; --meio:#8a8a85; --destaque:#d6332a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.4 "Segoe UI", system-ui, sans-serif; color:var(--tinta); background:var(--papel); }
+  header { display:flex; align-items:center; gap:14px; padding:10px 20px; border-bottom:3px solid var(--tinta); background:#fff; position:sticky; top:0; z-index:5; }
+  header h1 { font-size:22px; margin:0; letter-spacing:.5px; font-weight:900; }
+  .pilula { padding:3px 10px; border:2px solid var(--tinta); border-radius:99px; font-size:13px; font-weight:600; }
+  .pilula.pronto { background:#111; color:#fff; } .pilula.ligando { background:repeating-linear-gradient(45deg,#fff 0 6px,#ddd 6px 12px); }
+  .pilula.erro { border-color:var(--destaque); color:var(--destaque); }
+  main { display:grid; grid-template-columns:minmax(420px, 560px) 1fr; gap:22px; padding:18px 20px; align-items:start; }
+  section.form { display:flex; flex-direction:column; gap:14px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:1px; margin:0 0 8px; color:var(--meio); }
+  .caixa { background:#fff; border:2px solid var(--tinta); border-radius:6px; padding:12px 14px; }
+  .layouts { display:flex; gap:10px; flex-wrap:wrap; }
+  .layout { cursor:pointer; border:2px solid var(--cinza); border-radius:6px; padding:6px; background:#fff; text-align:center; font-size:12px; font-weight:600; width:84px; }
+  .layout.ativo { border-color:var(--tinta); box-shadow:3px 3px 0 var(--tinta); }
+  .mini { display:flex; flex-direction:column; gap:3px; width:54px; height:76px; margin:0 auto 4px; padding:3px; border:1.5px solid var(--tinta); background:#fff; }
+  .mini .linha { flex:1; display:flex; gap:3px; }
+  .mini .q { flex:1; background:#d8d8d2; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:#555; }
+  .mini .q.on { background:var(--tinta); color:#fff; }
+  label.chk { display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:14px; }
+  .quadro { background:#fff; border:2px solid var(--tinta); border-radius:6px; padding:12px 14px; display:grid; grid-template-columns:62px 1fr; gap:4px 12px; }
+  .quadro .lado { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .quadro .num { font-weight:900; font-size:22px; }
+  .quadro .campos { display:flex; flex-direction:column; gap:8px; }
+  .linha3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .linha2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  select, textarea, input[type=text], input[type=number] { width:100%; font:inherit; font-size:14px; padding:6px 8px; border:1.5px solid #bdbdb6; border-radius:4px; background:#fff; color:var(--tinta); }
+  textarea { resize:vertical; min-height:52px; }
+  textarea.balao { font-family:"Comic Sans MS", "Segoe UI", sans-serif; font-weight:700; }
+  .rot { font-size:11px; font-weight:700; color:var(--meio); text-transform:uppercase; letter-spacing:.5px; margin-bottom:2px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border:1.5px solid var(--tinta); border-radius:99px; padding:2px 10px; font-size:13px; cursor:pointer; user-select:none; background:#fff; }
+  .chip.on { background:var(--tinta); color:#fff; }
+  .chip.vazio { border-style:dashed; color:var(--meio); border-color:var(--meio); cursor:default; }
+  button { font:inherit; font-weight:700; cursor:pointer; border:2px solid var(--tinta); background:#fff; border-radius:6px; padding:7px 14px; }
+  button:hover:not(:disabled) { background:#f0f0ea; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.grande { background:var(--tinta); color:#fff; font-size:18px; padding:12px; width:100%; box-shadow:4px 4px 0 var(--destaque); }
+  button.grande:hover:not(:disabled) { background:#333; }
+  button.peq { padding:3px 8px; font-size:12px; }
+  .estado { font-size:11px; font-weight:700; text-align:center; }
+  .estado.gerando { color:var(--destaque); } .estado.pronto { color:#2a7a2a; } .estado.erro { color:var(--destaque); }
+  section.previa { position:sticky; top:72px; display:flex; flex-direction:column; gap:10px; }
+  .folha { background:#fff; border:2px solid var(--tinta); box-shadow:6px 6px 0 var(--tinta); max-height:calc(100vh - 210px); display:flex; justify-content:center; }
+  .folha img { max-width:100%; max-height:calc(100vh - 214px); display:block; }
+  .folha .vazio { padding:120px 40px; color:var(--meio); text-align:center; }
+  .msg { font-weight:600; min-height:22px; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  details summary { cursor:pointer; font-weight:700; }
+  .fichas { display:flex; flex-direction:column; gap:6px; margin-top:8px; font-size:13px; }
+  .ficha { display:grid; grid-template-columns:90px 1fr auto; gap:8px; align-items:center; }
+  .ficha code { font-size:12px; color:#444; }
+  .dica { font-size:12px; color:var(--meio); }
+  .lido { font-style:italic; margin-top:2px; }
+  @media (max-width:1000px){ main{ grid-template-columns:1fr; } section.previa{ position:static; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>漫 Gerador de Mangá</h1>
+  <span id="motor" class="pilula">motor: …</span>
+  <span id="llm" class="pilula">IA de texto: …</span>
+  <span id="vram" class="dica"></span>
+  <span style="flex:1"></span>
+  <button class="peq" id="btnMotor">Desligar motor</button>
+</header>
+
+<main>
+<section class="form">
+  <div class="caixa">
+    <h2>1 · Tipo de página</h2>
+    <div class="layouts" id="layouts"></div>
+    <div style="margin-top:10px"><label class="chk"><input type="checkbox" id="rtl" checked> Leitura japonesa (direita → esquerda)</label></div>
+  </div>
+
+  <div>
+    <h2>2 · Quadros</h2>
+    <div class="dica" style="margin-bottom:8px">Escreva a <b>descrição</b> em português mesmo: ela é traduzida e adaptada em tags que o modelo entende, e a linha "o modelo vai ler" mostra o resultado. Frases curtas separadas por vírgula funcionam melhor. Uma linha em branco no balão cria um segundo balão.</div>
+    <label class="chk" style="margin-bottom:8px" title="Um LLM (Qwen3-4B, na CPU) reescreve a descrição como prompt de mangá: ação, pose, câmera e cenário, mantendo a continuidade entre os quadros."><input type="checkbox" id="usarLlm" checked> Adaptar a descrição com IA (reescreve a cena; sem ela, só traduz)</label>
+    <div id="quadros" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
+
+  <details class="caixa" id="cxPersonagens">
+    <summary>Personagens (fichas fixas para manter o visual)</summary>
+    <div class="fichas" id="fichas"></div>
+    <div class="linha2" style="margin-top:10px;grid-template-columns:120px 1fr auto">
+      <input type="text" id="fNome" placeholder="nome">
+      <input type="text" id="fTags" placeholder="1girl, long red hair, glasses, school uniform…">
+      <button class="peq" id="fSalvar">Salvar</button>
+    </div>
+    <div class="dica" style="margin-top:4px">Tags em inglês. Comece com 1girl ou 1boy e descreva cabelo, olhos, roupa e uma marca (cicatriz, pinta, acessório). Para apagar, salve o nome com as tags vazias.</div>
+  </details>
+
+  <details class="caixa">
+    <summary>Ajustes avançados</summary>
+    <div class="linha2" style="grid-template-columns:repeat(4,1fr);margin-top:8px">
+      <div><div class="rot">Seed</div><input type="text" id="seed" placeholder="aleatória"></div>
+      <div><div class="rot">Passos</div><input type="number" id="passos" value="28" min="10" max="60"></div>
+      <div><div class="rot">CFG</div><input type="number" id="cfg" value="5.5" step="0.5" min="2" max="10"></div>
+      <div><div class="rot">Traço (LoRA)</div><input type="number" id="lora" value="0.6" step="0.1" min="0" max="1.2"></div>
+    </div>
+    <div class="dica" style="margin-top:6px">Mesma seed + mesmas fichas = resultado reproduzível. Traço: 0 = fino, 1 = nanquim grosso.</div>
+  </details>
+
+  <button class="grande" id="btnGerar">GERAR PÁGINA</button>
+</section>
+
+<section class="previa">
+  <div class="acoes">
+    <h2 style="margin:0">Página</h2>
+    <span style="flex:1"></span>
+    <select id="anteriores" style="width:auto"><option value="">abrir anterior…</option></select>
+  </div>
+  <div class="folha" id="folha"><div class="vazio">Escolha o tipo de página, preencha os quadros e clique em <b>Gerar página</b>.</div></div>
+  <div class="msg" id="msg"></div>
+  <div class="acoes">
+    <button id="btnBaloes" disabled title="Redesenha só os balões com o texto atual, sem gerar as imagens de novo">Atualizar balões</button>
+    <a id="baixar" download><button disabled id="btnBaixar">Baixar PNG</button></a>
+    <span class="dica" id="tempos"></span>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const NOMES = { "1":"Página inteira", "2":"2 quadros", "4":"4 quadros", "4g":"4 em grade", "6":"6 quadros" };
+let OP = null;                 // opções do servidor
+let layout = "4";
+let paineis = [];              // estado do formulário de cada quadro
+let projeto = null;            // projeto gerado (do servidor)
+let timer = null;
+
+async function api(caminho, corpo) {
+  const r = await fetch(caminho, corpo === undefined ? {} :
+    { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(corpo) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erro || r.statusText);
+  return j;
+}
+
+function ordem(lay, rtl) {     // número de cada quadro por linha, na ordem de leitura
+  let n = 0;
+  return OP.layouts[lay].map(cols => {
+    const linha = Array.from({ length: cols }, () => ++n);
+    return rtl ? linha.reverse() : linha;
+  });
+}
+function total(lay) { return OP.layouts[lay].reduce((a, b) => a + b, 0); }
+
+function mini(lay, destaque) {
+  const rtl = $("#rtl").checked;
+  return `<div class="mini">${ordem(lay, rtl).map(l =>
+    `<div class="linha">${l.map(n => `<div class="q ${n === destaque ? "on" : ""}">${destaque ? "" : n}</div>`).join("")}</div>`).join("")}</div>`;
+}
+
+function desenharLayouts() {
+  $("#layouts").innerHTML = Object.keys(NOMES).filter(k => OP.layouts[k]).map(k =>
+    `<div class="layout ${k === layout ? "ativo" : ""}" data-k="${k}">${mini(k, 0)}${NOMES[k] || k}</div>`).join("");
+  document.querySelectorAll(".layout").forEach(el => el.onclick = () => { layout = el.dataset.k; ajustar(); });
+}
+
+function painelVazio() {
+  return { descricao:"", personagens:[], enquadramento:"automático", emocao:"—", efeito:"—",
+           balao:"", tipo_balao:"fala", pos_balao:"automática" };
+}
+
+function ajustar() {
+  const n = total(layout);
+  while (paineis.length < n) paineis.push(painelVazio());
+  desenharLayouts();
+  desenharQuadros();
+}
+
+const opts = (lista, atual) => lista.map(v => `<option ${v === atual ? "selected" : ""}>${v}</option>`).join("");
+
+function desenharQuadros() {
+  const n = total(layout);
+  const nomes = Object.keys(OP.personagens);
+  const pj = projeto && projeto.layout === layout ? projeto : null;
+  $("#quadros").innerHTML = paineis.slice(0, n).map((p, i) => {
+    const est = pj ? pj.paineis[i] || {} : {};
+    const rotEst = { fila:"na fila", gerando:"gerando…", pronto: est.segundos ? `pronto · ${est.segundos}s` : "pronto", erro:"erro" }[est.estado] || "";
+    return `<div class="quadro" data-i="${i}">
+      <div class="lado"><div class="num">${i + 1}</div>${mini(layout, i + 1)}
+        <div class="estado ${est.estado || ""}">${rotEst}</div>
+        <button class="peq refazer" ${pj && pj.status !== "gerando" ? "" : "disabled"} title="Gera só este quadro de novo, com outra seed">Refazer</button>
+      </div>
+      <div class="campos">
+        <div><div class="rot">Personagens</div><div class="chips">${nomes.length ? nomes.map(nm =>
+          `<span class="chip ${p.personagens.includes(nm) ? "on" : ""}" data-nome="${nm}">${nm}</span>`).join("") :
+          `<span class="chip vazio">nenhum cadastrado</span>`}</div></div>
+        <div class="linha3">
+          <div><div class="rot">Enquadramento</div><select data-k="enquadramento">${opts(OP.enquadramentos, p.enquadramento)}</select></div>
+          <div><div class="rot">Emoção</div><select data-k="emocao">${opts(OP.emocoes, p.emocao)}</select></div>
+          <div><div class="rot">Efeito / cenário</div><select data-k="efeito">${opts(OP.efeitos, p.efeito)}</select></div>
+        </div>
+        <div><div class="rot">Descrição da imagem</div><textarea data-k="descricao" placeholder="ex.: em pé no terraço da escola, vento, segurando uma carta">${esc(p.descricao)}</textarea><div class="lido dica">${p.descricao_en ? "o modelo vai ler: " + esc(p.descricao_en) : ""}</div></div>
+        <div><div class="rot">Balão</div><textarea class="balao" data-k="balao" placeholder="Texto do balão (vazio = sem balão)">${esc(p.balao)}</textarea></div>
+        <div class="linha2">
+          <div><div class="rot">Tipo de balão</div><select data-k="tipo_balao">${opts(OP.tipos_balao, p.tipo_balao)}</select></div>
+          <div><div class="rot">Posição</div><select data-k="pos_balao">${opts(OP.posicoes, p.pos_balao)}</select></div>
+        </div>
+      </div></div>`;
+  }).join("");
+
+  document.querySelectorAll(".quadro").forEach(q => {
+    const i = +q.dataset.i;
+    q.querySelectorAll("[data-k]").forEach(el => el.oninput = () => { paineis[i][el.dataset.k] = el.value; });
+    q.querySelectorAll(".chip[data-nome]").forEach(ch => ch.onclick = () => {
+      const lista = paineis[i].personagens, nm = ch.dataset.nome;
+      paineis[i].personagens = lista.includes(nm) ? lista.filter(x => x !== nm) : [...lista, nm];
+      ch.classList.toggle("on");
+    });
+    q.querySelector(".refazer").onclick = () => refazer(i);
+    const desc = q.querySelector('[data-k="descricao"]');
+    desc.onchange = async () => {
+      const lido = q.querySelector(".lido");
+      if (!desc.value.trim()) { lido.textContent = ""; return; }
+      lido.textContent = $("#usarLlm").checked ? "a IA está adaptando…" : "traduzindo…";
+      try { const r = await api("/api/adaptar", { painel: paineis[i], llm: $("#usarLlm").checked,
+              contexto: paineis.slice(0, total(layout)).filter((_, j) => j !== i).map(x => x.descricao) });
+            paineis[i].descricao_en = r.tags;
+            lido.textContent = `o modelo vai ler (${r.origem === "ia" ? "IA" : "tradutor"}): ` + r.tags; }
+      catch { lido.textContent = ""; }
+    };
+  });
+}
+
+// só atualiza o estado de cada quadro, sem redesenhar os campos (não atrapalha quem está digitando)
+function atualizarEstados() {
+  const pj = projeto && projeto.layout === layout ? projeto : null;
+  document.querySelectorAll(".quadro").forEach(q => {
+    const i = +q.dataset.i, est = pj ? pj.paineis[i] || {} : {};
+    const el = q.querySelector(".estado");
+    el.className = "estado " + (est.estado || "");
+    el.textContent = { fila:"na fila", gerando:"gerando…", pronto: est.segundos ? `pronto · ${est.segundos}s` : "pronto", erro:"erro" }[est.estado] || "";
+    q.querySelector(".refazer").disabled = !(pj && pj.status !== "gerando" && pj.status !== "fila");
+    if (est.descricao_en) q.querySelector(".lido").textContent = `o modelo vai ler (${est.origem_tags === "ia" ? "IA" : "tradutor"}): ` + est.descricao_en;
+  });
+}
+
+function esc(s) { return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+function desenharFichas() {
+  const f = OP.personagens;
+  $("#fichas").innerHTML = Object.keys(f).length ? Object.entries(f).map(([k, v]) =>
+    `<div class="ficha"><b>${esc(k)}</b><code>${esc(v)}</code><button class="peq" data-ed="${esc(k)}">editar</button></div>`).join("")
+    : `<span class="dica">Nenhum personagem ainda.</span>`;
+  document.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => {
+    $("#fNome").value = b.dataset.ed; $("#fTags").value = OP.personagens[b.dataset.ed];
+  });
+}
+
+$("#fSalvar").onclick = async () => {
+  try {
+    OP.personagens = await api("/api/personagem", { nome: $("#fNome").value, tags: $("#fTags").value });
+    $("#fNome").value = $("#fTags").value = "";
+    desenharFichas(); desenharQuadros();
+  } catch (e) { alert(e.message); }
+};
+
+function mostrar(pj) {
+  projeto = pj;
+  const ocupado = pj.status === "gerando" || pj.status === "fila";
+  $("#folha").innerHTML = `<img src="/arquivos/${pj.id}/pagina.png?v=${pj.versao || 0}" alt="página">`;
+  $("#msg").textContent = pj.mensagem || "";
+  $("#btnGerar").disabled = ocupado;
+  $("#btnBaloes").disabled = ocupado;
+  $("#btnBaixar").disabled = ocupado;
+  $("#baixar").href = `/arquivos/${pj.id}/pagina.png`;
+  $("#baixar").download = `manga_${pj.id}.png`;
+  const prontos = pj.paineis.filter(p => p.segundos);
+  $("#tempos").textContent = prontos.length ?
+    `${prontos.length} quadro(s) · ${prontos.map(p => p.segundos + "s").join(" / ")} · pico VRAM ${Math.max(...prontos.map(p => p.vram_gb || 0)).toFixed(1)} GB` : "";
+  atualizarEstados();
+  clearTimeout(timer);
+  if (ocupado) timer = setTimeout(acompanhar, 1200);
+}
+
+async function acompanhar() {
+  try { mostrar(await api(`/api/projeto/${projeto.id}`)); }
+  catch (e) { $("#msg").textContent = "Perdi contato com o servidor: " + e.message; }
+}
+
+function config() {
+  return { passos: +$("#passos").value, cfg: +$("#cfg").value, lora: +$("#lora").value, llm: $("#usarLlm").checked };
+}
+
+$("#btnGerar").onclick = async () => {
+  const n = total(layout);
+  try {
+    $("#btnGerar").disabled = true;
+    const pj = await api("/api/gerar", { layout, rtl: $("#rtl").checked, seed: $("#seed").value,
+      config: config(), paineis: paineis.slice(0, n).map(p => ({ ...p })) });
+    mostrar(pj); carregarAnteriores();
+  } catch (e) { alert(e.message); $("#btnGerar").disabled = false; }
+};
+
+async function refazer(i) {
+  try { mostrar(await api("/api/refazer", { id: projeto.id, indice: i, paineis, llm: $("#usarLlm").checked })); }
+  catch (e) { alert(e.message); }
+}
+
+$("#btnBaloes").onclick = async () => {
+  try { mostrar(await api("/api/baloes", { id: projeto.id, paineis })); }
+  catch (e) { alert(e.message); }
+};
+
+$("#rtl").onchange = () => { desenharLayouts(); desenharQuadros(); };
+
+async function carregarAnteriores() {
+  const ids = await api("/api/projetos");
+  $("#anteriores").innerHTML = `<option value="">abrir anterior…</option>` + ids.map(id => `<option>${id}</option>`).join("");
+}
+$("#anteriores").onchange = async e => {
+  if (!e.target.value) return;
+  const pj = await api(`/api/projeto/${e.target.value}`);
+  layout = pj.layout; $("#rtl").checked = pj.rtl;
+  paineis = pj.paineis.map(p => ({ ...painelVazio(), ...p }));
+  ajustar(); mostrar(pj);
+};
+
+async function motor() {
+  try {
+    const m = await api("/api/motor");
+    const el = $("#motor");
+    el.className = "pilula " + m.estado;
+    el.textContent = { pronto:"motor pronto", ligando:"ligando motor…", desligado:"motor desligado", erro:"motor com erro" }[m.estado] || m.estado;
+    el.title = m.erro || "";
+    const L = $("#llm");
+    L.className = "pilula " + ({ pronto:"pronto", ligando:"ligando", erro:"erro", ausente:"erro" }[m.llm] || "");
+    L.textContent = "IA de texto: " + ({ pronto:"pronta", ligando:"ligando…", erro:"erro", ausente:"não instalada", desligado:"desligada" }[m.llm] || m.llm) + (m.llm_onde && m.llm !== "ausente" ? ` (${m.llm_onde})` : "");
+    $("#vram").textContent = m.vram_gb != null ? `VRAM em uso: ${m.vram_gb} GB` : "";
+    $("#btnMotor").textContent = m.estado === "desligado" || m.estado === "erro" ? "Ligar motor" : "Desligar motor";
+    $("#btnMotor").dataset.acao = m.estado === "desligado" || m.estado === "erro" ? "ligar" : "desligar";
+  } catch { $("#motor").textContent = "servidor fora do ar"; $("#motor").className = "pilula erro"; }
+}
+$("#btnMotor").onclick = async () => {
+  try { await api("/api/motor", { acao: $("#btnMotor").dataset.acao }); } catch (e) { alert(e.message); }
+  motor();
+};
+
+(async () => {
+  OP = await api("/api/opcoes");
+  ajustar(); desenharFichas(); carregarAnteriores(); motor();
+  setInterval(motor, 3000);
+})();
+</script>
+</body>
+</html>

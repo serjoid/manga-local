@@ -1,0 +1,7 @@
+# modelos (baixe pelos links do README)
+models/
+# imagens geradas e logs
+output/
+__pycache__/
+*.pyc
+*.tmp

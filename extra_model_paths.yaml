@@ -1,0 +1,5 @@
+# Caminho relativo a este arquivo: ./models
+manga_local:
+  base_path: models
+  checkpoints: checkpoints
+  loras: loras
